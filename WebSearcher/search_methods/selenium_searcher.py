@@ -107,11 +107,13 @@ class SeleniumDriver:
         kwargs = self.config.__dict__.copy()
         lang = kwargs.pop('lang', None)
         options = uc.ChromeOptions()
+        print(lang)
         if lang:
             options.add_argument(f"--lang={lang}")
             options.add_experimental_option("prefs", {"intl.accept_languages": f"{lang},{lang.split('-')[0]}"})
         kwargs["options"] = options
         self.log.debug(f"SERP | init uc chromedriver | kwargs: {kwargs}")
+
         self.driver = uc.Chrome(**kwargs)
 
         print(lang)
@@ -172,6 +174,12 @@ class SeleniumDriver:
             response_output.interactive_data = {}
 
             citation_data, dropdown_data = [], []
+
+            t = TRANSLATIONS[search_params.lang]
+            self.dbg("Checking for reject_all button...")
+            reject_button = f"//button[.//div[normalize-space(.)='{t['reject_all']}']]"
+            rejected = self.try_click(reject_button)
+            self.dbg(f"reject_all result: {'clicked' if rejected else 'not found/skipped'}")
 
             # Expand AI overview if requested
             if search_params.ai_expand:
@@ -237,10 +245,6 @@ class SeleniumDriver:
         source = self.driver.page_source
 
         self.dbg(f"ai_mode={search_params.ai_mode}")
-
-        self.dbg("Checking for reject_all button...")
-        rejected = self.try_click(XPATHS["reject_all"])
-        self.dbg(f"reject_all result: {'clicked' if rejected else 'not found/skipped'}")
 
         if search_params.ai_mode:
             self.dbg("Branch: AI mode")
